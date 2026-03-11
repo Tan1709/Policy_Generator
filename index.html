@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Policy Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--navy:#0b1120;--navy-card:#15223e;--navy-input:#0e1829;--gold:#c9a84c;--gold-light:#e8c97e;--gold-dim:rgba(201,168,76,.13);--text:#d8e4f5;--text-muted:#7a90b5;--border:rgba(201,168,76,.18);--border-dim:rgba(201,168,76,.10);--white:#fff;--radius:20px;--radius-sm:13px;--success:#4ade80;--error:#ff5050}
+    html{scroll-behavior:smooth}
+    body{font-family:'Instrument Sans',sans-serif;background:var(--navy);color:var(--text);min-height:100vh;position:relative;overflow-x:hidden}
+    .bg-layer{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 65% 45% at 15% 5%,rgba(201,168,76,.08) 0%,transparent 55%),radial-gradient(ellipse 55% 55% at 85% 95%,rgba(30,48,87,.55) 0%,transparent 55%),radial-gradient(ellipse 100% 100% at 50% 50%,#0e1829 0%,#0b1120 100%)}
+    .bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(201,168,76,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(201,168,76,.04) 1px,transparent 1px);background-size:52px 52px}
+    .orb{position:fixed;border-radius:50%;filter:blur(72px);pointer-events:none;z-index:0;animation:drift 14s ease-in-out infinite alternate}
+    .orb-1{width:420px;height:420px;background:rgba(201,168,76,.07);top:-100px;right:-100px;animation-duration:16s}
+    .orb-2{width:300px;height:300px;background:rgba(30,48,87,.6);bottom:5%;left:-70px;animation-duration:11s;animation-delay:-6s}
+    @keyframes drift{from{transform:translate(0,0)scale(1)}to{transform:translate(18px,18px)scale(1.07)}}
+    @keyframes fade-up{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes pulse-dot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.65)}}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @keyframes pop-in{0%{opacity:0;transform:scale(.85)}100%{opacity:1;transform:scale(1)}}
+    .page{position:relative;z-index:1;max-width:750px;margin:0 auto;padding:64px 20px 88px;display:flex;flex-direction:column;gap:28px}
+    .header{text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;animation:fade-up .7s ease both}
+    .chip{display:inline-flex;align-items:center;gap:8px;background:var(--gold-dim);border:1px solid var(--border);color:var(--gold);font-family:'Syne',sans-serif;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;padding:6px 16px;border-radius:100px}
+    .chip-dot{width:7px;height:7px;background:var(--gold);border-radius:50%;animation:pulse-dot 2.2s ease infinite}
+    h1{font-family:'Syne',sans-serif;font-size:clamp(2rem,6vw,3.1rem);font-weight:800;line-height:1.1;letter-spacing:-.03em;color:var(--white)}
+    h1 span{background:linear-gradient(120deg,var(--gold),var(--gold-light));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .header-desc{font-size:15.5px;color:var(--text-muted);line-height:1.7;max-width:440px}
+    .card{background:var(--navy-card);border:1px solid var(--border);border-radius:var(--radius);padding:36px;box-shadow:0 0 0 1px rgba(255,255,255,.025),0 20px 60px rgba(0,0,0,.55),0 0 90px rgba(201,168,76,.04);animation:fade-up .7s ease .12s both}
+    .sep{display:flex;align-items:center;gap:14px;color:var(--text-muted);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;margin:24px 0}
+    .sep::before,.sep::after{content:'';flex:1;height:1px;background:var(--border-dim)}
+    .fields{display:flex;flex-direction:column;gap:16px}
+    .field{display:flex;flex-direction:column;gap:7px}
+    label{font-size:12.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted)}
+    .input-wrap{position:relative}
+    .input-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--text-muted);display:flex;align-items:center;justify-content:center;pointer-events:none}
+    .input-icon svg{width:16px;height:16px}
+    input[type=text],input[type=url],input[type=email]{width:100%;padding:13px 16px 13px 44px;background:var(--navy-input);border:1px solid var(--border-dim);border-radius:var(--radius-sm);color:var(--text);font-family:'Instrument Sans',sans-serif;font-size:14.5px;outline:none;transition:border-color .2s,box-shadow .2s}
+    input::placeholder{color:var(--text-muted);opacity:.55}
+    input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,168,76,.12)}
+    .detect-wrap{min-height:28px;margin-top:5px}
+    .detect-badge{display:none;align-items:center;gap:8px;padding:6px 14px;border-radius:10px;width:fit-content;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;letter-spacing:.04em;animation:pop-in .25s ease both}
+    .detect-badge.show{display:inline-flex}
+    .detect-badge.top{background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.28);color:#ffd700}
+    .detect-badge.medium{background:rgba(100,180,255,.1);border:1px solid rgba(100,180,255,.28);color:#64b4ff}
+    .detect-badge.low{background:rgba(120,220,120,.1);border:1px solid rgba(120,220,120,.28);color:#78dc78}
+    .detect-badge.other{background:rgba(200,150,255,.1);border:1px solid rgba(200,150,255,.28);color:#c896ff}
+    .detect-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+    .detect-badge.top .detect-dot{background:#ffd700}
+    .detect-badge.medium .detect-dot{background:#64b4ff}
+    .detect-badge.low .detect-dot{background:#78dc78}
+    .detect-badge.other .detect-dot{background:#c896ff}
+    .btn{position:relative;width:100%;padding:15px;background:linear-gradient(135deg,#b8922a,var(--gold),#d4aa50);background-size:200% 200%;background-position:0% 50%;border:none;border-radius:var(--radius-sm);color:#0b1120;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;letter-spacing:.04em;cursor:pointer;overflow:hidden;transition:background-position .4s,transform .15s,box-shadow .2s;margin-top:4px}
+    .btn:hover:not(:disabled){background-position:100% 50%;transform:translateY(-1px);box-shadow:0 8px 28px rgba(201,168,76,.35)}
+    .btn:active:not(:disabled){transform:translateY(0)}
+    .btn:disabled{opacity:.7;cursor:not-allowed}
+    .btn-inner{display:flex;align-items:center;justify-content:center;gap:10px}
+    .spinner{display:none;width:18px;height:18px;border:2.5px solid rgba(11,17,32,.3);border-top-color:#0b1120;border-radius:50%;animation:spin .7s linear infinite}
+    .btn.loading .spinner{display:block}
+    .btn.loading .btn-text::after{content:'…'}
+    .error{display:none;padding:12px 16px;background:rgba(255,80,80,.08);border:1px solid rgba(255,80,80,.25);border-radius:var(--radius-sm);color:var(--error);font-size:13.5px;line-height:1.5}
+    .error.show{display:block}
+    .output-card{background:var(--navy-card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 0 0 1px rgba(255,255,255,.025),0 20px 60px rgba(0,0,0,.55);overflow:hidden;display:none;opacity:0;transition:opacity .4s ease}
+    .output-card.visible{display:block;opacity:1}
+    .output-topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--border-dim);background:rgba(201,168,76,.04);flex-wrap:wrap;gap:10px}
+    .output-label{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .status-pill{background:var(--gold-dim);border:1px solid var(--border);color:var(--gold);font-size:10px;font-weight:700;letter-spacing:.1em;padding:2px 8px;border-radius:100px}
+    .tier-pill{font-size:10px;font-weight:700;letter-spacing:.08em;padding:3px 10px;border-radius:100px}
+    .tier-pill.top{background:rgba(255,215,0,.12);border:1px solid rgba(255,215,0,.3);color:#ffd700}
+    .tier-pill.medium{background:rgba(100,180,255,.12);border:1px solid rgba(100,180,255,.3);color:#64b4ff}
+    .tier-pill.low{background:rgba(120,220,120,.12);border:1px solid rgba(120,220,120,.3);color:#78dc78}
+    .tier-pill.other{background:rgba(200,150,255,.12);border:1px solid rgba(200,150,255,.3);color:#c896ff}
+    .topbar-actions{display:flex;gap:10px}
+    .copy-btn{display:flex;align-items:center;gap:7px;padding:7px 14px;background:var(--gold-dim);border:1px solid var(--border);border-radius:8px;color:var(--gold);font-family:'Syne',sans-serif;font-size:12px;font-weight:600;letter-spacing:.05em;cursor:pointer;transition:background .2s,color .2s}
+    .copy-btn svg{width:13px;height:13px}
+    .copy-btn:hover{background:var(--gold);color:#0b1120}
+    .copy-btn.copied{background:var(--success);border-color:var(--success);color:#0b1120}
+    .policy-body{padding:32px 36px;max-height:680px;overflow-y:auto}
+    .policy-body::-webkit-scrollbar{width:5px}
+    .policy-body::-webkit-scrollbar-track{background:transparent}
+    .policy-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px}
+    .pc .pol-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:800;color:var(--gold-light);margin-bottom:6px;line-height:1.3}
+    .pc .pol-intro{font-size:13.5px;color:var(--text-muted);line-height:1.75;margin-bottom:22px;padding-bottom:16px;border-bottom:1px solid var(--border-dim)}
+    .pc .pol-intro a{color:var(--gold)}
+    .pc .section{margin-bottom:18px}
+    .pc .sec-head{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+    .pc .sec-num{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 7px;background:var(--gold-dim);border:1px solid var(--border);border-radius:7px;font-family:'Syne',sans-serif;font-size:11px;font-weight:800;color:var(--gold);flex-shrink:0}
+    .pc .sec-label{font-family:'Syne',sans-serif;font-size:13.5px;font-weight:700;color:var(--gold)}
+    .pc ul{list-style:none;padding:0;margin:0 0 0 34px;display:flex;flex-direction:column;gap:6px}
+    .pc ul li{font-size:13.5px;color:var(--text);line-height:1.7;padding-left:14px;position:relative}
+    .pc ul li::before{content:'▸';position:absolute;left:0;color:var(--gold);font-size:11px;top:3px}
+    .pc a{color:var(--gold);text-decoration:underline;text-underline-offset:2px}
+    footer{position:relative;z-index:1;text-align:center;padding:24px;color:var(--text-muted);font-size:13px}
+    @media(max-width:560px){.card,.policy-body{padding:24px 20px}.output-topbar{padding:12px 20px}}
+  </style>
+</head>
+<body>
+<div class="bg-layer"></div>
+<div class="bg-grid"></div>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="page">
+  <header class="header">
+    <div class="chip"><span class="chip-dot"></span>Auto Category Detection</div>
+    <h1>Privacy Policy<br/><span>Generator</span></h1>
+    <p class="header-desc">Just enter your company name —  Generate the right policy.</p>
+  </header>
+  <div class="card">
+    <div class="sep" style="margin-top:0">Company Details</div>
+    <div class="fields">
+      <div class="field">
+        <label for="companyName">Company Name</label>
+        <div class="input-wrap">
+          <div class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M9 21V3l6 4v14"/></svg></div>
+          <input type="text" id="companyName" placeholder="e.g. Google, FreshTronics Tech, ByteCraft Solutions" oninput="autoDetect(this.value)" autocomplete="off"/>
+        </div>
+        <div class="detect-wrap">
+          <div class="detect-badge" id="detectBadge"><span class="detect-dot"></span><span id="detectLabel"></span></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="websiteUrl">Website URL</label>
+        <div class="input-wrap">
+          <div class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10A15.3 15.3 0 0 1 8 12a15.3 15.3 0 0 1 4-10z"/></svg></div>
+          <input type="url" id="websiteUrl" placeholder="https://yourcompany.com"/>
+        </div>
+      </div>
+      <div class="field">
+        <label for="contactEmail">Contact Email</label>
+        <div class="input-wrap">
+          <div class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div>
+          <input type="email" id="contactEmail" placeholder="privacy@yourcompany.com"/>
+        </div>
+      </div>
+      <button class="btn" id="generateBtn" onclick="generatePolicy()">
+        <div class="btn-inner"><div class="spinner"></div><span class="btn-text">Generate Privacy Policy</span></div>
+      </button>
+      <div class="error" id="errorMsg"></div>
+    </div>
+  </div>
+  <div class="output-card" id="outputCard">
+    <div class="output-topbar">
+      <div class="output-label">Generated Privacy Policy <span class="status-pill">READY</span><span class="tier-pill" id="tierPill"></span></div>
+      <div class="topbar-actions">
+        <div class="copy-btn" id="copyBtn" onclick="copyPolicy()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy
+        </div>
+      </div>
+    </div>
+    <div class="policy-body"><div class="pc" id="policyContent"></div></div>
+  </div>
+</div>
+<footer style="text-align:center; font-size:14px; color:#555;">
+  &copy; 2026 · Privacy Policy Generator
+</footer>
+<script>
+const TOP_LIST=["google","microsoft","apple","amazon","facebook","meta","ibm","oracle","salesforce","intel","sap","adobe","cisco","accenture","infosys","tcs","tata consultancy services","cognizant","wipro","capgemini","dell technologies","dell","hp","vmware","uber","linkedin","twitter","netflix","paypal","ebay","dropbox","spotify"];
+const MED_LIST=["freshtronics tech","zoho","hcl technologies","hcl","tech mahindra","mindtree","l&t infotech","mphasis","sonata software","persistent systems","niit technologies","hexaware","birlasoft","kpit","sasken","cyient","zensar","rolta","infinite computer solutions","happiest minds","nucleus software","edgeverve","3i infotech","eclerx","intellect design arena","veeva systems","igate","l&t technology services","ramco systems","niit"];
+const LOW_LIST=["bytecraft solutions","freshtech labs","nanosoft","pixelworks","codenest","cloudhive","bluepixel","techsprout","infoseed","webnest","diginext","softspark","appnova","devtree","greenbyte","webfountain","techroots","mindbyte","codebreeze","apploom","netseed","softleaf","pixelcove","cloudworks","techbeam","bytewave","novasoft","freshnest","digisprout","webnova"];
+
+function detectCat(name){
+  const n=name.toLowerCase().trim();
+  if(!n)return null;
+  if(TOP_LIST.some(c=>n===c||n.includes(c)||(c.includes(n)&&n.length>3)))return'top';
+  if(MED_LIST.some(c=>n===c||n.includes(c)||(c.includes(n)&&n.length>3)))return'medium';
+  if(LOW_LIST.some(c=>n===c||n.includes(c)||(c.includes(n)&&n.length>3)))return'low';
+  return'other';
+}
+
+const BADGE_CFG={
+  top:   {label:'⭐ Top Company — Global / Large IT & Tech',cls:'top'},
+  medium:{label:'🏢 Medium Company — Regional / Mid-size',cls:'medium'},
+  low:   {label:'🌱 Startup / Small / Local Company',cls:'low'},
+  other: {label:'🔷 Other Company — Custom Policy Applied',cls:'other'}
+};
+
+function autoDetect(val){
+  const badge=document.getElementById('detectBadge');
+  const lbl=document.getElementById('detectLabel');
+  const cat=detectCat(val);
+  if(!cat||!val.trim()){badge.className='detect-badge';return;}
+  const cfg=BADGE_CFG[cat];
+  lbl.textContent=cfg.label;
+  badge.className='detect-badge show '+cfg.cls;
+}
+
+function S(n,lbl,bullets){
+  return '<div class="section"><div class="sec-head"><span class="sec-num">'+n+'</span><span class="sec-label">'+lbl+'</span></div><ul>'+bullets.map(b=>'<li>'+b+'</li>').join('')+'</ul></div>';
+}
+function W(title,intro,body){
+  return '<div class="pol-title">'+title+'</div><p class="pol-intro">'+intro+'</p>'+body;
+}
+
+/* ── TOP ── */
+const TOP=[
+function(c,u,e){return W('Privacy Policy for '+c,c+' is committed to safeguarding the privacy of all users and partners. This policy describes how we collect, use, and protect your information across our platforms at <a href="'+u+'">'+u+'</a>.',
+S(1,'Information We Collect',['We collect personal and business information such as name, email, company details, and job title when you contact us or register for services.','We gather usage data including pages visited, features accessed, session duration, and interaction logs to improve our platforms.','Cookies and advanced analytics tools measure website performance, understand visitor behaviour, and personalise user experiences.','Technical data such as IP address, device type, operating system, and browser version may be collected automatically.'])+
+S(2,'How We Use Information',['To provide, operate, and continuously improve our enterprise products and services.','To respond to inquiries, deliver requested services, and manage customer relationships at scale.','To send product updates, security notifications, and important service announcements.','To analyse usage patterns and improve platform features, content, and performance.','To comply with regulatory obligations and enforce our terms of service.'])+
+S(3,'Information Sharing',['Personal and business data is never sold or traded to third-party marketers or data brokers.','Data may be shared with authorised subsidiaries, partners, or service providers under strict data processing agreements.','Information is disclosed to regulatory authorities only when required by applicable law or valid legal process.'])+
+S(4,'Security',['We implement strict technical and organisational security measures including encryption, access controls, and regular independent audits.','Our security practices align with international standards such as ISO 27001 and SOC 2 Type II.','No internet transmission is 100% secure; however, we continuously invest in improving our defences.'])+
+S(5,'Changes to This Policy',['We may update this policy to reflect changes in our services, technology, or applicable regulations.','Any updates will be posted on this page with the revision date clearly noted.','Material changes will be communicated to registered users via email notification.'])+
+S(6,'Contact Us',['For questions about this privacy policy, contact our Data Protection team: <a href="mailto:'+e+'">'+e+'</a>','Privacy documentation and requests: <a href="'+u+'">'+u+'</a>']));},
+
+function(c,u,e){return W('Privacy Policy — '+c,'At '+c+', protecting your data is fundamental to how we operate globally. This Privacy Policy applies to all products and services provided through <a href="'+u+'">'+u+'</a> and associated platforms worldwide.',
+S(1,'Information We Collect',['Account registration data including name, professional email, organisation name, and role designation.','Transaction and billing records when you purchase products, subscriptions, or enterprise licences.','Behavioural data collected via cookies, SDKs, and analytics platforms to personalise your experience.','Communications history including support tickets, chat transcripts, and correspondence with our teams.','Location data at city or country level derived from IP address for service localisation and compliance.'])+
+S(2,'How We Use Information',['To deliver, support, and continuously improve the full suite of products and services offered by '+c+'.','To process transactions, issue invoices, and manage enterprise account relationships globally.','To detect, investigate, and prevent fraudulent activity, abuse, and security threats.','To conduct research and analysis that drives product innovation and business intelligence.','To meet legal, regulatory, and contractual obligations across all operating territories.'])+
+S(3,'Information Sharing',['We do not sell personal data to any third party under any circumstance.','Data is shared with vetted processors including cloud hosting, analytics, and payment providers under binding agreements.','International transfers use approved legal mechanisms such as Standard Contractual Clauses.','Government or law enforcement requests are handled strictly in accordance with applicable law.'])+
+S(4,'Security',['End-to-end encryption, role-based access control, and mandatory multi-factor authentication protect all systems and data.','We conduct quarterly penetration tests and annual third-party security audits across our global infrastructure.','A dedicated 24/7 security operations team monitors for threats and manages incident response and recovery.'])+
+S(5,'Changes to This Policy',['Material changes will be communicated via email and in-product notifications at least 30 days in advance.','The updated policy will be published with a new effective date and a summary of key changes.','Enterprise customers may exercise data rights before changes take effect by contacting our DPO.'])+
+S(6,'Contact Us',['Privacy questions and data subject requests: <a href="mailto:'+e+'">'+e+'</a>','Global privacy portal: <a href="'+u+'">'+u+'</a>']));},
+
+function(c,u,e){return W(c+' — Global Privacy Policy',c+' operates across multiple countries and is committed to the highest standards of data privacy. This policy governs personal information at <a href="'+u+'">'+u+'</a> in compliance with GDPR, CCPA, and other applicable global privacy laws.',
+S(1,'Information We Collect',['Identity data: full name, professional title, employer, verified contact information, and government-issued ID where required by law.','Credentials and authentication data used to secure access to our enterprise portals and cloud services.','Contractual data: agreements, service orders, SLAs, and all associated business correspondence.','Aggregated and de-identified analytics data to understand user engagement patterns at scale.','Survey responses, product reviews, and voluntary feedback submitted through our platforms.'])+
+S(2,'How We Use Information',['To fulfil contractual obligations and deliver services agreed with enterprise and individual customers.','To personalise product experiences, recommend relevant features, and optimise content delivery globally.','To conduct legitimate business operations including invoicing, compliance reporting, and audit trail maintenance.','To protect the rights, safety, and assets of our users, employees, and business partners worldwide.'])+
+S(3,'Information Sharing',['All data sharing is governed by robust Data Processing Agreements with every third-party service provider.','We publish an annual transparency report detailing all government and law enforcement data requests received.','Cross-border transfers always use GDPR-approved mechanisms including adequacy decisions and SCCs.','We never share data with advertising networks for behavioural targeting without your explicit consent.'])+
+S(4,'Security',['Data is encrypted at rest using AES-256 and in transit using TLS 1.3 across all global infrastructure.','Zero-trust security architecture enforces strict need-to-know access controls for all internal systems.','We maintain a formal vulnerability disclosure programme and operate an active bug bounty initiative.'])+
+S(5,'Changes to This Policy',['Significant policy changes are communicated to enterprise customers at least 30 days before they take effect.','All policy revisions are version-controlled and archived in our privacy documentation centre.','Users may contact our Data Protection Officer to discuss concerns before revised policies take effect.'])+
+S(6,'Contact Us',['Global Data Protection Officer: <a href="mailto:'+e+'">'+e+'</a>','Privacy and compliance centre: <a href="'+u+'">'+u+'</a>']));}
+];
+
+/* ── MEDIUM ── */
+const MEDIUM=[
+function(c,u,e){return W('Privacy Policy for '+c,'At '+c+', your privacy matters to us. This policy explains how we collect, use, and protect your personal information when you visit <a href="'+u+'">'+u+'</a> or use our services.',
+S(1,'Information We Collect',['We collect your name, email, and contact details when you reach out to us or register for our services.','Business information such as company name and job title may be collected during enquiries or onboarding.','Cookies improve site functionality and help us understand how visitors interact with our website.','Basic analytics including page views, referral sources, and session duration is collected automatically.'])+
+S(2,'How We Use Information',['To respond to your enquiries and provide the services you have requested from us.','To improve our website, products, and the overall customer experience continuously.','To send relevant communications, service updates, and important notifications.','To analyse website usage and identify opportunities to enhance our offerings.'])+
+S(3,'Information Sharing',['Personal information is not sold or traded to any third-party organisation.','Data may be shared with trusted service providers assisting in operating our business, under confidentiality agreements.','Information is disclosed to authorities only when required by law or to protect our legitimate interests.'])+
+S(4,'Security',['We implement appropriate technical and organisational security measures to protect your information at all times.','Access to personal data is strictly limited to authorised personnel only.','Transmission over the internet may carry risks; however, we apply all reasonable precautions.'])+
+S(5,'Changes to This Policy',['We may update this policy occasionally to reflect changes in our practices or applicable regulations.','Updates are posted on this page with the revision date clearly displayed.','We encourage you to check this page periodically to stay informed.'])+
+S(6,'Contact Us',['For questions about this privacy policy, contact us: <a href="mailto:'+e+'">'+e+'</a>','Website: <a href="'+u+'">'+u+'</a>']));},
+
+function(c,u,e){return W('Privacy Policy — '+c,c+' is a technology and services company that values the trust you place in us. This Privacy Policy outlines our data practices for all users of <a href="'+u+'">'+u+'</a>.',
+S(1,'Information We Collect',['Personal details including name, email address, phone number, and company information provided during registration or contact.','Service usage data such as feature interactions, support requests, and account activity logs.','Technical data including IP address, browser type, and device information for security and performance monitoring.','Cookies and similar technologies used to personalise your experience and measure website performance.'])+
+S(2,'How We Use Information',['To deliver and support our IT and technology services effectively to all customers.','To communicate service updates, maintenance notices, and relevant business communications.','To improve our platforms, workflows, and customer support quality based on usage insights.','To comply with all contractual and legal obligations applicable to our business operations.'])+
+S(3,'Information Sharing',['We do not sell or rent personal data to third parties under any circumstances.','Data may be shared with technology partners and sub-processors involved in service delivery, under appropriate agreements.','Sharing with regulatory or government bodies occurs only when legally mandated.'])+
+S(4,'Security',['We use industry-standard encryption and security protocols to protect data in transit and at rest.','Regular security reviews and staff training maintain strong data protection standards.','No online data transmission is entirely risk-free; we apply all reasonable and accepted safeguards.'])+
+S(5,'Changes to This Policy',['This policy may be updated when our services or regulatory requirements change.','The revised policy will be published on this page with an updated effective date.','Significant changes will be communicated to registered users via email where possible.'])+
+S(6,'Contact Us',['Privacy enquiries: <a href="mailto:'+e+'">'+e+'</a>','Visit us at: <a href="'+u+'">'+u+'</a>']));},
+
+function(c,u,e){return W(c+' — Privacy Policy',c+' provides IT solutions and digital services to businesses and individuals. We handle your data responsibly. This policy applies to all information collected through <a href="'+u+'">'+u+'</a>.',
+S(1,'Information We Collect',['Contact and professional information submitted through enquiry forms, proposals, or onboarding processes.','Project-related data including specifications, deliverables, and communications during client engagements.','Website visitor analytics collected via cookies and tools to improve our online presence and content.','Financial data required for invoicing, billing management, and accounting obligations.'])+
+S(2,'How We Use Information',['To deliver IT, consulting, and managed services as agreed with our clients and documented in contracts.','To maintain effective communication throughout project lifecycles and post-delivery support.','To issue accurate invoices, manage accounts, and fulfil all financial reporting requirements.','To improve service quality and digital tools based on client feedback and usage analytics.'])+
+S(3,'Information Sharing',['Client and project data is treated as strictly confidential and is never shared with competitors.','Sub-contractors or specialist partners may access relevant data only under signed non-disclosure agreements.','Regulatory disclosures are made only as required by applicable law or professional service obligations.'])+
+S(4,'Security',['All client data is stored on encrypted, access-controlled systems and backed up securely and regularly.','Our team follows strict data minimisation principles — we only collect and retain what is necessary.','We conduct periodic security assessments to identify and address potential vulnerabilities proactively.'])+
+S(5,'Changes to This Policy',['We review and update this policy at least annually and whenever our services change significantly.','Updated versions are published on our website with a clear and visible revision date.','Active clients are notified of any material changes that could affect how we handle their data.'])+
+S(6,'Contact Us',['Data and privacy enquiries: <a href="mailto:'+e+'">'+e+'</a>','Company website: <a href="'+u+'">'+u+'</a>']));}
+];
+
+/* ── LOW ── */
+const LOW=[
+function(c,u,e){return W('Privacy Policy for '+c,'At '+c+', your privacy is important to us. This policy explains how we collect, use, and protect your personal information when you visit us at <a href="'+u+'">'+u+'</a>.',
+S(1,'Information We Collect',['We may collect your name, email address, and feedback when you contact us or subscribe to updates.','We use cookies to improve site performance and understand visitor behaviour on our website.','Basic analytics such as page visits and referral sources may be recorded automatically.'])+
+S(2,'How We Use Information',['To respond to your enquiries and provide updates you have requested from us.','To improve our website and the overall quality of our services.','To send occasional relevant communications with your consent.'])+
+S(3,'Information Sharing',['We do not sell, trade, or share your personal information with third parties.','Your data is only shared when required by law or to protect our legal rights.'])+
+S(4,'Security',['We implement reasonable security measures to protect your information from unauthorised access.','No method of transmission over the Internet is 100% secure.','We review and update our security practices regularly whenever necessary.'])+
+S(5,'Changes to This Policy',['We may update this privacy policy occasionally as our business evolves.','Updated policies will be posted on this page with the revision date clearly shown.','Continued use of our site after any changes means you accept the updated policy.'])+
+S(6,'Contact Us',['For questions about this privacy policy, contact: Email: <a href="mailto:'+e+'">'+e+'</a>','Website: <a href="'+u+'">'+u+'</a>']));},
+
+function(c,u,e){return W('Privacy Policy — '+c,c+' is committed to being transparent about how we use your data. This short, plain-language policy applies to our website at <a href="'+u+'">'+u+'</a>.',
+S(1,'Information We Collect',['Your name and email address if you fill out our contact or enquiry form.','Basic website analytics data including page views and time on site through our analytics tool.','Cookies that help our site remember your preferences and function correctly.'])+
+S(2,'How We Use Information',['To get back to you promptly when you send us a message or service request.','To understand how people use our site so we can make it better and more useful.','To keep you informed about our work and updates if you have opted in.'])+
+S(3,'Information Sharing',['We do not sell your personal data — ever, to anyone.','We only share information with essential tools such as email delivery or website hosting needed to run our site.','If legally required, we may need to disclose certain data to relevant authorities.'])+
+S(4,'Security',['Our website uses HTTPS encryption to protect all data transmitted between your browser and our server.','We keep all software, plugins, and systems updated to reduce known security risks.','We do not store any sensitive payment card data on our own systems.'])+
+S(5,'Changes to This Policy',['If we make any changes, we will update this page and display the new revision date.','We will try to let you know directly if any changes are particularly significant.','Checking back occasionally is always a sensible idea to stay up to date.'])+
+S(6,'Contact Us',['Any privacy questions? Just email us: <a href="mailto:'+e+'">'+e+'</a>','Find us online at: <a href="'+u+'">'+u+'</a>']));},
+
+function(c,u,e){return W(c+' — Privacy Policy','We built '+c+' with simplicity and trust in mind. This privacy policy is written in plain language so you always know exactly what we do with your information. Our website: <a href="'+u+'">'+u+'</a>.',
+S(1,'Information We Collect',['Name and email when you sign up, subscribe to our newsletter, or send us a message.','General usage data such as which pages you visit, to help us improve the website experience.','A session cookie to keep you logged in where an account system is available.'])+
+S(2,'How We Use Information',['To reply to your messages and support any requests you make through our site.','To fix problems and make our site and services work as smoothly as possible.','To send only the updates you signed up for — nothing you did not explicitly request.'])+
+S(3,'Information Sharing',['We do not share your personal data with any advertisers or marketing platforms.','We use a small number of trusted tools for hosting and email that handle data securely on our behalf.','We will notify you clearly if anything about our sharing practices ever changes.'])+
+S(4,'Security',['We follow standard web security practices to keep your data as safe as possible.','Access to any stored data is limited strictly to the people who genuinely need it.','If there is ever a security incident, we will inform affected users promptly and transparently.'])+
+S(5,'Changes to This Policy',['We will post any updates right here on this page when the policy changes.','The revision date at the top of the page always shows when it was last updated.','We aim to keep things honest, simple, and user-friendly at all times.'])+
+S(6,'Contact Us',['We are always happy to hear from you: <a href="mailto:'+e+'">'+e+'</a>','Visit us at: <a href="'+u+'">'+u+'</a>']));}
+];
+
+/* ── OTHER ── */
+const OTHER=[
+function(c,u,e){return W('Privacy Policy for '+c,c+' respects your privacy and is committed to protecting the personal information you share with us. This Privacy Policy explains our data practices for visitors and users of <a href="'+u+'">'+u+'</a>.',
+S(1,'Information We Collect',['We collect information you voluntarily provide, such as your name, email address, and message content when you contact us.','We may collect basic usage and analytics data to understand how visitors interact with our website.','Cookies or similar technologies may be used to improve website performance and remember your preferences.'])+
+S(2,'How We Use Information',['To respond to your enquiries and fulfil any service requests you make through our website.','To improve the quality, functionality, and content of our website and services.','To send you relevant updates or communications where you have given consent to receive them.'])+
+S(3,'Information Sharing',['We do not sell, rent, or trade your personal information with third parties.','Data may be shared with essential service providers who help us operate our website, under confidentiality obligations.','We will disclose information to authorities only when required to do so by applicable law.'])+
+S(4,'Security',['We take reasonable steps to protect your personal information from unauthorised access or disclosure.','Our website uses HTTPS and other standard security measures to protect data in transit.','No system is perfectly secure, but we are committed to maintaining best-practice protections at all times.'])+
+S(5,'Changes to This Policy',['We may update this Privacy Policy from time to time as our services or legal obligations change.','Any changes will be published on this page with the updated revision date shown clearly.','We encourage you to review this page periodically to remain informed about our privacy practices.'])+
+S(6,'Contact Us',['If you have any questions about this Privacy Policy, please contact us: <a href="mailto:'+e+'">'+e+'</a>','Website: <a href="'+u+'">'+u+'</a>']));},
+
+function(c,u,e){return W(c+' — Privacy Policy','At '+c+', we take your privacy seriously. This policy sets out clearly how we handle personal data collected through our website at <a href="'+u+'">'+u+'</a> and through any direct contact with us.',
+S(1,'Information We Collect',['Contact details such as name, email address, and phone number when you reach out to us directly.','Information you provide when filling in forms, making enquiries, or requesting services from us.','Technical data including IP address and browser type collected automatically for security and analytics.','Cookie data used to improve website functionality and understand visitor patterns.'])+
+S(2,'How We Use Information',['To communicate with you effectively in response to your enquiries and service requests.','To fulfil any obligations arising from agreements or contracts entered into between you and us.','To improve our website, services, and business practices based on feedback and usage analysis.','To comply with any legal, regulatory, or contractual obligations that apply to our operations.'])+
+S(3,'Information Sharing',['Your personal information is not sold or disclosed to unaffiliated third parties for commercial purposes.','We may use trusted third-party tools for website hosting, analytics, and communications under data agreements.','Disclosure to authorities or regulators is made only when required by law or to protect legal rights.'])+
+S(4,'Security',['We use industry-standard technical measures such as SSL/TLS encryption to protect your data.','Access to personal information is limited to staff who need it to fulfil legitimate business functions.','We regularly review our security measures and update them in line with current best practices.'])+
+S(5,'Changes to This Policy',['This policy may be updated periodically to reflect changes in how we operate or changes in legislation.','The latest version will always be available at <a href="'+u+'">'+u+'</a> with the revision date noted.','Where changes are material, we will make reasonable efforts to notify you proactively.'])+
+S(6,'Contact Us',['For privacy-related questions or data requests, please contact: <a href="mailto:'+e+'">'+e+'</a>','Visit us at: <a href="'+u+'">'+u+'</a>']));},
+
+function(c,u,e){return W('Privacy Policy — '+c,'Your trust is important to us at '+c+'. This Privacy Policy explains in straightforward terms how we collect, use, and safeguard your information when you interact with us at <a href="'+u+'">'+u+'</a>.',
+S(1,'Information We Collect',['Personal information you provide directly, such as your name, email, and content of messages sent to us.','Non-personal analytics data such as page views, bounce rates, and referral sources through our analytics platform.','Cookie data to support the functional operation of our website and improve your browsing experience.'])+
+S(2,'How We Use Information',['To respond to your messages, handle enquiries, and provide the assistance you have requested.','To maintain and improve our website, correct errors, and enhance the user experience over time.','To send relevant communications and updates in cases where you have opted in to receive them from us.'])+
+S(3,'Information Sharing',['We do not sell your personal data to any third party for marketing or commercial purposes.','Service providers that assist us in running our website may have limited, controlled access to data.','We comply fully with any lawful request for data from competent authorities or courts.'])+
+S(4,'Security',['We protect your data with HTTPS encryption, secure hosting, and access management controls.','We minimise the data we collect and retain it only for as long as necessary for its intended purpose.','We are committed to acting swiftly and transparently if a data security incident were ever to occur.'])+
+S(5,'Changes to This Policy',['We may revise this Privacy Policy when our practices, technology, or legal environment changes.','All revisions will be posted on this page with a clearly visible updated date.','Your continued use of our website after any update constitutes acceptance of the revised policy.'])+
+S(6,'Contact Us',['Privacy questions welcome at: <a href="mailto:'+e+'">'+e+'</a>','Our website: <a href="'+u+'">'+u+'</a>']));}
+];
+
+/* ── HELPERS ── */
+function validateEmail(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);}
+function validateURL(v){try{new URL(v);return true;}catch{return false;}}
+function esc(s){return s.replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];});}
+
+function generatePolicy(){
+  var company=document.getElementById('companyName').value.trim();
+  var website=document.getElementById('websiteUrl').value.trim();
+  var email=document.getElementById('contactEmail').value.trim();
+  var errorDiv=document.getElementById('errorMsg');
+  var btn=document.getElementById('generateBtn');
+  var outputCard=document.getElementById('outputCard');
+  var policyDiv=document.getElementById('policyContent');
+  errorDiv.classList.remove('show');
+  errorDiv.textContent='';
+  if(!company||!website||!email){errorDiv.textContent='⚠️ All fields are required.';errorDiv.classList.add('show');return;}
+  if(!validateEmail(email)){errorDiv.textContent='⚠️ Please enter a valid email address.';errorDiv.classList.add('show');return;}
+  if(!validateURL(website)){errorDiv.textContent='⚠️ Please enter a valid URL (include https://).';errorDiv.classList.add('show');return;}
+  btn.classList.add('loading');
+  btn.disabled=true;
+  policyDiv.innerHTML='';
+  outputCard.classList.add('visible');
+  setTimeout(function(){
+    var cat=detectCat(company)||'other';
+    var pool={top:TOP,medium:MEDIUM,low:LOW,other:OTHER}[cat];
+    var fn=pool[Math.floor(Math.random()*pool.length)];
+    policyDiv.innerHTML=fn(esc(company),esc(website),esc(email));
+    var pill=document.getElementById('tierPill');
+    var pillMap={top:'⭐ Top',medium:'🏢 Medium',low:'🌱 Startup',other:'🔷 Other'};
+    pill.textContent=pillMap[cat];
+    pill.className='tier-pill '+cat;
+    btn.classList.remove('loading');
+    btn.disabled=false;
+    outputCard.scrollIntoView({behavior:'smooth',block:'start'});
+  },900);
+}
+
+function copyPolicy(){
+  var text=document.getElementById('policyContent').innerText;
+  if(!text)return;
+  var btn=document.getElementById('copyBtn');
+  navigator.clipboard.writeText(text).then(function(){
+    btn.classList.add('copied');
+    btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Copied!';
+    setTimeout(function(){
+      btn.classList.remove('copied');
+      btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy';
+    },2500);
+  }).catch(function(){alert('Could not copy. Please select and copy the text manually.');});
+}
+
+document.getElementById('contactEmail').addEventListener('keypress',function(e){if(e.key==='Enter')generatePolicy();});
+</script>
+</body>
+</html>
